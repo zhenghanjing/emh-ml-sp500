@@ -1,0 +1,15 @@
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Raw direction (\texttt{dir})} & \multicolumn{3}{c}{Market-relative (\texttt{xs})}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & AUC & Acc.\,(\%) & IC\,(\%) [$t$] & AUC & Acc.\,(\%) & IC\,(\%) [$t$]\\
+\midrule
+Logistic reg. (L2) & 0.504 & 52.0 & 0.38 [0.8] & 0.507 & 50.5 & 1.58 [3.3]\\
+ARIMA(1,0,1) & 0.505 & 51.0 & 1.51 [5.4] & 0.507 & 50.5 & 1.51 [5.4]\\
+Random forest & 0.509 & 51.9 & 1.58 [3.2] & \textbf{0.512} & 50.9 & 2.26 [5.1]\\
+LightGBM & 0.501 & 50.9 & 1.71 [3.5] & 0.511 & 50.8 & 2.26 [4.8]\\
+LSTM & \textbf{0.512} & 51.3 & 1.34 [3.1] & 0.510 & 50.8 & 1.97 [4.0]\\
+\midrule
+Majority class & 0.500 & 52.1 & -- & 0.500 & 50.1 & --\\
+\bottomrule
+\end{tabular}

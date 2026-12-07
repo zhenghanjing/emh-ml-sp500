@@ -1,0 +1,66 @@
+logreg {'ann_ret': np.float64(-0.27), 'ann_vol': np.float64(0.232), 'sharpe': np.float64(-1.16), 'sharpe_t': np.float64(-3.061), 'max_dd': -0.879, 'hit': 0.471, 'turnover': 1.912, 'breakeven_bp': -5.596} gross SR -0.12 LO net SR 0.02
+arima {'ann_ret': np.float64(-0.204), 'ann_vol': np.float64(0.123), 'sharpe': np.float64(-1.664), 'sharpe_t': np.float64(-4.385), 'max_dd': -0.768, 'hit': 0.464, 'turnover': 2.829, 'breakeven_bp': -2.86} gross SR 1.25 LO net SR 0.31
+rf {'ann_ret': np.float64(-0.152), 'ann_vol': np.float64(0.199), 'sharpe': np.float64(-0.762), 'sharpe_t': np.float64(-2.014), 'max_dd': -0.786, 'hit': 0.464, 'turnover': 2.553, 'breakeven_bp': -2.361} gross SR 0.85 LO net SR 0.23
+lgbm {'ann_ret': np.float64(-0.215), 'ann_vol': np.float64(0.201), 'sharpe': np.float64(-1.07), 'sharpe_t': np.float64(-2.824), 'max_dd': -0.812, 'hit': 0.464, 'turnover': 2.755, 'breakeven_bp': -3.097} gross SR 0.66 LO net SR 0.17
+lstm {'ann_ret': np.float64(-0.247), 'ann_vol': np.float64(0.177), 'sharpe': np.float64(-1.394), 'sharpe_t': np.float64(-3.678), 'max_dd': -0.839, 'hit': 0.459, 'turnover': 2.394, 'breakeven_bp': -4.091} gross SR 0.31 LO net SR 0.15
+ens {'ann_ret': np.float64(-0.146), 'ann_vol': np.float64(0.189), 'sharpe': np.float64(-0.771), 'sharpe_t': np.float64(-2.036), 'max_dd': -0.747, 'hit': 0.474, 'turnover': 2.745, 'breakeven_bp': -2.111} gross SR 1.06 LO net SR 0.31
+ens_s5 {'ann_ret': np.float64(-0.006), 'ann_vol': np.float64(0.205), 'sharpe': np.float64(-0.03), 'sharpe_t': np.float64(-0.079), 'max_dd': -0.562, 'hit': 0.506, 'turnover': 1.142, 'breakeven_bp': -0.213} gross SR 0.67 LO net SR 0.64
+reversal {'ann_ret': np.float64(-0.285), 'ann_vol': np.float64(0.247), 'sharpe': np.float64(-1.151), 'sharpe_t': np.float64(-3.039), 'max_dd': -0.905, 'hit': 0.468, 'turnover': 3.44, 'breakeven_bp': -3.285} gross SR 0.6 LO net SR 0.03
+{
+ "logreg": {
+  "turnover": 1.9115859525628434,
+  "0": -0.12357100151745685,
+  "2": -0.5384455420671771,
+  "5": -1.1607573528917574,
+  "10": -2.197943704266058
+ },
+ "arima": {
+  "turnover": 2.8293487213067046,
+  "0": 1.2461742067736001,
+  "2": 0.08165510726378397,
+  "5": -1.6651235420009403,
+  "10": -4.576421290775481
+ },
+ "rf": {
+  "turnover": 2.553073829531813,
+  "0": 0.8519784168159017,
+  "2": 0.20625725550458374,
+  "5": -0.7623244864623933,
+  "10": -2.376627389740688
+ },
+ "lgbm": {
+  "turnover": 2.7554398101900928,
+  "0": 0.6571552445529177,
+  "2": -0.033663920891839054,
+  "5": -1.0698926690589743,
+  "10": -2.7969405826708664
+ },
+ "lstm": {
+  "turnover": 2.393527392775292,
+  "0": 0.3097178207256426,
+  "2": -0.3720920876910582,
+  "5": -1.3948069503161094,
+  "10": -3.0993317213578613
+ },
+ "ens": {
+  "turnover": 2.7445346855525425,
+  "0": 1.055707871508881,
+  "2": 0.3248872073274335,
+  "5": -0.7713437889447379,
+  "10": -2.5983954493983568
+ },
+ "ens_s5": {
+  "turnover": 1.1422534741169195,
+  "0": 0.671275290185988,
+  "2": 0.39084323976583507,
+  "5": -0.029804835864394426,
+  "10": -0.7308849619147768
+ },
+ "reversal": {
+  "turnover": 3.439546964240242,
+  "0": 0.6012151047530077,
+  "2": -0.09997965718346512,
+  "5": -1.1517718000881743,
+  "10": -2.9047587049293564
+ }
+}

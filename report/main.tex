@@ -1,0 +1,297 @@
+% Compile with XeLaTeX:  xelatex main && xelatex main
+\documentclass[11pt,twocolumn]{article}
+\usepackage[letterpaper,margin=0.62in,columnsep=0.22in]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\newfontfamily\zh{Noto Serif CJK SC}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,multirow}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+\setlength{\parskip}{1pt}
+\setlength{\textfloatsep}{8pt}
+\setlength{\floatsep}{6pt}
+\setlength{\dbltextfloatsep}{8pt}
+\newcommand{\repo}{\url{https://github.com/zhenghanjing/emh-ml-sp500}}
+
+\title{\vspace{-0.6in}\textbf{Can Machine Learning Beat the Random Walk?\\[2pt]
+\large Short-Horizon Predictability and Its Economic Value in S\&P~500 Constituents}}
+\author{Zhenghan Jing \quad and \quad Yuzhou Pan\\
+\small Khoury College of Computer Sciences, Northeastern University}
+\date{\vspace{-0.3in}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+We test the weak form of the Efficient Market Hypothesis on ten years (2016--2025) of daily data for every stock that was a member of the S\&P~500 at the time, 1.26 million stock-days in total. Linear baselines (L2 logistic regression, ARIMA), tree ensembles (random forest, LightGBM) and an LSTM are trained on 39 technical, risk and liquidity features and evaluated with purged, embargoed walk-forward cross-validation over seven out-of-sample years. No model predicts the raw next-day direction more accurately than always guessing ``up'' (AUC $0.50$--$0.51$, accuracy below the 52.1\% base rate). Once the common market move is removed, however, the tree ensembles rank stocks with a small but statistically reliable edge (AUC $0.512$, daily rank IC $2.3\%$, $t\ge4.8$), ahead of the linear baselines. Decile long--short portfolios built from these forecasts earn gross Sharpe ratios of up to 1.25, but they trade more than the whole book every day, and at a realistic 5~bp per trade every single-model strategy has a negative net Sharpe ratio. Only a turnover-smoothed ensemble stays positive (net Sharpe 0.35, $t=0.9$), which is not statistically significant. Our results support a cost-adjusted version of market efficiency: the random walk is rejected statistically, but the patterns are too small to be traded profitably.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+The Efficient Market Hypothesis (EMH) holds that prices fully reflect available information; in its weak form, past prices and volumes should carry no exploitable information about future returns, so that prices behave like a random walk~[1]. The hypothesis matters well beyond academic finance. If it holds, active stock selection based on charts and technical indicators is a cost without a benefit, and the appropriate default for investors is a low-cost index fund. If it fails, the failures point to frictions, behavioural biases or risk premia that regulators, asset managers and researchers want to understand. Early tests already found departures from the random walk at weekly horizons~[2] and a strong one-month and one-week reversal in individual stocks~[3], and a recent literature argues that flexible machine-learning (ML) models extract much more predictability than linear tools~[4,5,6].
+
+The primary task of this project is binary classification. For stock $i$ on trading day $t$ the \emph{target} is the direction of the next-day log return $r_{i,t+1}=\ln(P_{i,t+1}/P_{i,t})$, where $P$ is the split- and dividend-adjusted close. Following the proposal we first use the raw direction $y^{\text{dir}}_{i,t}=\mathbf{1}\{r_{i,t+1}>0\}$. Because on any given day most stocks move together with the market, we also study the market-relative target used by Krauss et~al.~[4], $y^{\text{xs}}_{i,t}=\mathbf{1}\{r_{i,t+1}>\operatorname{median}_j r_{j,t+1}\}$, which asks whether a stock will beat the other index members. Three properties make the dataset hard to analyse. (i)~\emph{Low signal-to-noise ratio and heavy tails}: daily returns have a standard deviation of 2.1\% and an excess kurtosis of 38, while any genuine signal is a few basis points. (ii)~\emph{Non-stationarity and regime change}: price levels are integrated, and the sample contains the 2020 crash and the 2022 bear market, so relationships learned in one regime may reverse in the next. (iii)~\emph{Temporal dependence and leakage}: features overlap in time, all stocks share the same daily market shock, and the index membership itself changes over time. A naive random train--test split therefore leaks future information and overstates accuracy, and using today's constituent list introduces survivorship bias.
+
+\textbf{Our solution in brief.} We build a survivorship-bias-free panel in which a stock appears only while it is actually in the index, compute indicators that a technical trader would use (RSI, MACD, Bollinger bands, volatility and others), and ask five increasingly flexible models to forecast tomorrow's direction. Each model is trained only on data available before the period it is tested on, with a buffer in between, and is judged both by statistical accuracy and by the profit of a simple trading rule after transaction costs.
+
+\textbf{Proposed method.} Our final method is a gradient-boosted tree ensemble (LightGBM) on market-relative labels, tuned with Bayesian (TPE) search on inner chronological folds and evaluated with purged walk-forward cross-validation; for trading, its forecasts are averaged in rank with those of the random forest, LSTM and ARIMA and smoothed over five days to reduce turnover. We prefer it to the alternatives we tried for three reasons supported by our results: the raw-direction formulation makes every model chase market timing, which does not generalise (Section~\ref{sec:results}); boosted trees capture the non-linear, volatility-dependent shape of short-term reversal that a linear model misses, giving the highest out-of-sample AUC and rank IC; and purged validation is the only protocol under which the reported numbers can be trusted, since a shuffled split inflates the raw-direction AUC from $0.50$ to $0.63$.
+
+%=====================================================================
+\section{Related Work}
+Fama's review~[1] defined the weak, semi-strong and strong forms of efficiency and summarised early evidence that price changes are close to serially uncorrelated. Lo and MacKinlay~[2] later rejected the random walk for weekly U.S. index and size-portfolio returns with a variance-ratio test, and Jegadeesh~[3] documented that individual stocks with low returns in one month tend to outperform in the next, the ``short-term reversal'' that is also the strongest univariate signal in our data. Jegadeesh and Titman~[17] found the opposite effect, momentum, at horizons of three to twelve months. We use these effects to interpret what flexible models learn.
+
+Krauss, Do and Huck~[4] are closest to our setting. They trained deep neural networks, gradient-boosted trees and random forests on 31 lagged-return features of all S\&P~500 constituents (1992--2015), predicting whether a stock beats the cross-sectional median the next day; an equal-weight ensemble earned about 0.45\% per day before costs, but profits decayed sharply after 2001. Fischer and Krauss~[5] fed sequences of 240 standardised returns to an LSTM on the same universe and found it superior to random forests, deep feed-forward networks and logistic regression, again with returns that largely disappeared after 2010. Our work differs in testing the post-2016 period, in adding volume, volatility and technical-indicator features, and in charging transaction costs explicitly; their decay result is the main hypothesis we confirm.
+
+Gu, Kelly and Xiu~[6] compared linear models, penalised regressions, random forests, boosted trees and neural networks on roughly 30,000 U.S. stocks with 94 firm characteristics at a monthly horizon, and reported that trees and shallow networks roughly double the performance of leading regression-based strategies, with momentum, liquidity and volatility as dominant predictors. Avramov, Cheng and Metzker~[8] showed that much of this ML profitability comes from microcaps, distressed firms and high-turnover positions, and shrinks substantially once such economic restrictions are imposed. Their critique motivates our focus on large, liquid S\&P~500 members and on net-of-cost performance.
+
+On methodology, L\'opez de Prado~[7] argued that standard $k$-fold validation is invalid for financial labels because overlapping information leaks across folds, and proposed purged cross-validation with an embargo and fractional differencing~[21] as a way to obtain stationary features that keep memory; Bailey et~al.~[16] showed how repeated back-testing produces spurious Sharpe ratios. Patel et~al.~[9] fed ten technical indicators (moving averages, RSI, MACD, stochastic oscillators) to ANN, SVM, random-forest and naive-Bayes classifiers for Indian indices and reported very high direction accuracy on a single hold-out period, illustrating how strongly results depend on the evaluation protocol. We believe our design is stronger than each of these individually: it combines a survivorship-free universe, the full spectrum from ARIMA to LSTM under one protocol, purged and embargoed walk-forward folds with nested Bayesian tuning, and an explicit cost model, so that statistical and economic significance can be separated.
+
+%=====================================================================
+\section{Related Implementations}
+Kaggle hosts many notebooks on S\&P~500 data. The widely forked ``Stock Market Analysis + Prediction using LSTM'' notebook by F.~Sayah~[24] explores a handful of large technology stocks (moving averages, daily-return distributions, return correlations and a risk--return chart) and then trains a Keras LSTM on a 60-day window to predict the next closing price of a single stock, reporting the root-mean-square error on a chronological hold-out. Predicting price \emph{levels} produces visually convincing plots, but a random walk forecast $\hat P_{t+1}=P_t$ achieves nearly the same error, so a low RMSE says little about tradable information; we instead predict direction and evaluate ranking quality and trading profit.
+
+The notebook ``LSTM -- stock price movement prediction''~[25] applies an LSTM to the Kaggle ``S\&P 500 stock data'' set~[27], five years (2013--2018) of daily OHLCV for the companies that were index members in 2018, and frames the task as predicting price movement. Because that dataset contains only firms that survived to 2018, any model trained on it is exposed to survivorship bias, and a single split over five bull-market years gives no evidence on robustness across regimes. Our point-in-time panel includes the 707 firms that were members at any time in 2016--2025 and is evaluated over seven separate test years.
+
+The notebook ``TimeSeries\,|\,ARIMA\,|\,LSTM''~[26] works on the S\&P~500 index itself: it plots returns and candlesticks, computes SMA, EMA, RSI and MACD, decomposes the series, runs an Augmented Dickey--Fuller (ADF) test, and then fits ARIMA and LSTM forecasters. This mirrors our exploratory analysis but stops at one series and one train/test split without costs. We extend the comparison to 707 stocks, use the stationarity analysis to design features (fractional differencing), and test whether forecasts survive a trading simulation with costs, which none of the three notebooks attempts.
+
+%=====================================================================
+\section{Dataset and Inputs}
+\textbf{Sources.} We use the public \texttt{sp500-data} repository~[22], which publishes daily open, high, low, close, volume, dividends and splits for every stock that has been an S\&P~500 member since 1970, together with point-in-time membership intervals. For our period, 88\% of the price rows come from Yahoo Finance~[23] (the source named in our proposal, accessed through the same \texttt{yfinance} interface), and the remainder, mostly delisted companies whose Yahoo history was purged, from Tiingo and CRSP. Using this curated release instead of downloading current constituents from Yahoo directly removes survivorship bias and ticker recycling (e.g., a symbol reused by an unrelated company after a merger). SPY, the S\&P~500 ETF, serves as the index proxy and benchmark.
+
+\textbf{Processing.} We keep 2016-01-04 to 2025-12-30 (features use history from mid-2014), retain a stock-day only if the stock was an index member that day, and drop days without full OHLCV data or with a carried (zero-change, no-volume) price that marks halts. Prices are adjusted with the factor $\text{adj\_close}/\text{close}$. The final panel has 1,261,022 observations of 707 stocks on 2,514 trading days, with about 502 stocks per day. The proposal's estimate of 2.5~million observations matches the raw file since 2015 (2.53~million rows), which also contains ETFs and non-member days that a point-in-time design must exclude. Each observation carries 39 features (listed in Appendix~A), the next-day return and both targets. The share of up-days is 52.2\% overall but varies from 49.2\% in 2022 to 55.0\% in 2019, which already hints at the difficulty of predicting the raw direction.
+
+%=====================================================================
+\section{Data Analysis}
+\textbf{Stationarity.} Figure~\ref{fig:eda}(left) shows SPY's log price and log return. The ADF test~[20] regresses $\Delta x_t$ on $x_{t-1}$ and lagged differences, $\Delta x_t=\alpha+\gamma x_{t-1}+\sum_{k}\phi_k\Delta x_{t-k}+\varepsilon_t$, and tests $H_0{:}\ \gamma=0$ (unit root). For the 2016--2025 log price the statistic is $-0.69$ ($p=0.85$), so a unit root cannot be rejected; for log returns it is $-16.1$ ($p<10^{-28}$). This confirms the preliminary result of our proposal and justifies building features from returns and ratios rather than price levels.
+
+\textbf{Fractional differencing.} First differences make a series stationary but erase its memory of the price level. Fractional differencing~[21,7] applies $(1-B)^d$ with real $d\in(0,1)$, where $B$ is the back-shift operator. Expanding the binomial series gives $\tilde x_t=\sum_{k\ge0}w_kx_{t-k}$ with $w_0=1$ and $w_k=-w_{k-1}(d-k+1)/k$; we truncate at $|w_k|<10^{-4}$, which leaves 282 weights for $d=0.4$. Figure~\ref{fig:eda}(middle) traces the ADF statistic and the correlation with the original log price as $d$ grows. The smallest order that passes the 5\% critical value ($-2.86$) for SPY is $d^\star=0.3$, at which the transformed series still correlates strongly with the log price. Because individual stocks are noisier than the index, we use $d=0.4$ for the \texttt{ffd\_logp} feature; with this choice all 472 constituents with complete 2016--2018 histories reject the unit root at the 5\% level, and the check uses training years only.
+
+\textbf{Stylised facts.} SPY returns have an excess kurtosis of 15.1 (38 for individual stocks). Their autocorrelations are small and change sign from lag to lag (the largest, $-0.12$ at lag 1, is driven by the 2020 crash), whereas the autocorrelations of absolute returns are around 0.3--0.4 and decay slowly (Figure~\ref{fig:eda}, right). Direction is therefore close to unpredictable while volatility is highly persistent, so volatility features may help a model decide \emph{when} a weak directional signal is reliable rather than predict the direction itself.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_stationarity.pdf}
+\caption{Left: SPY log price (non-stationary) and log return. Middle: ADF statistic and correlation with the log price as the fractional differencing order $d$ grows; the dashed line is the 5\% critical value. Right: autocorrelation of SPY returns and absolute returns with 95\% bands.}
+\label{fig:eda}
+\end{figure*}
+
+\textbf{Feature engineering.} Let $r_t=\ln(P_t/P_{t-1})$. Momentum over $n$ days is $\text{mom}_n=\ln(P_t/P_{t-n})$, and the 12--1 momentum skips the most recent month, $\ln(P_{t-21}/P_{t-252})$. Realised volatility is the rolling standard deviation of $r$ over 5, 21 and 63 days, complemented by the Parkinson~[30] range estimator $\sigma_P^2=\frac{1}{4n\ln 2}\sum\ln^2(H/L)$ and the average true range divided by price. RSI~[18] is $100-100/(1+\text{RS})$ with RS the ratio of Wilder-smoothed (span 14) average gains to losses. MACD is $\text{EMA}_{12}(P)-\text{EMA}_{26}(P)$ with a nine-day signal line; all three MACD series are divided by price to make them scale free. The Bollinger \%B is $(P-\text{MA}_{20}+2\sigma_{20})/(4\sigma_{20})$. We also include the overnight gap $\ln(O_t/C_{t-1})$, the intraday return $\ln(C_t/O_t)$, a 21-day volume $z$-score of log volume, log dollar volume, Amihud illiquidity~[31] $\frac{1}{21}\sum|r_t|/(P_tV_t)$, 63-day skewness, distance to the 52-week high and low, and a 63-day beta to the equal-weight market as a risk metric. Four market-context features (equal-weight market return, its 21-day volatility and momentum, and breadth, the share of stocks that rose) are identical for all stocks on a day.
+
+\textbf{Univariate predictive power.} We measure each feature's information with the daily rank information coefficient (IC), the Spearman correlation between the feature and $r_{t+1}$ across stocks on day $t$, averaged over days, with $t=\overline{\text{IC}}/(s_{\text{IC}}/\sqrt{T})$. Figure~\ref{fig:feat}(left) shows that the strongest signals are reversal-type: today's return ($\text{IC}=-1.8\%$, $t=-4.6$), the intraday return ($-1.6\%$), 5- and 10-day momentum and Bollinger \%B; only 12--1 momentum is positive ($+1.4\%$). The decile plot in Figure~\ref{fig:feat}(middle) makes the reversal concrete: the day's biggest losers earn about 4--5~bp the next day, while the biggest winners earn $-0.5$~bp. Volatility (right) has no monotone relation with the next-day mean. Several features are almost collinear (Spearman $\rho=0.98$ between market return and breadth, $0.96$ between Parkinson volatility and ATR), which a regularised linear model handles poorly but trees tolerate. We kept all 39 features and test the contribution of each block with an ablation (Section~\ref{sec:results}) instead of pruning.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig2_features.pdf}
+\caption{Left: the 12 features with the largest mean daily rank IC with the next-day return (pooled over 2016--2025). Middle and right: next-day mean return (bp) by cross-sectional decile of today's return and of 21-day volatility; bars are 95\% confidence intervals.}
+\label{fig:feat}
+\end{figure*}
+
+%=====================================================================
+\section{Methods}
+\textbf{Linear baselines.} L2-regularised logistic regression models $p_{i,t}=\sigma(\beta_0+\boldsymbol\beta^\top\mathbf{x}_{i,t})$ and minimises the cross-entropy $-\sum[y\ln p+(1-y)\ln(1-p)]+\frac{1}{2C}\lVert\boldsymbol\beta\rVert_2^2$; the inverse penalty $C$ is tuned. Inputs are winsorised at the training-fold 0.5\% and 99.5\% quantiles, standardised with training-fold moments, and missing values are set to the training mean. The ARIMA$(1,0,1)$ baseline~[19], $r_t=c+\phi r_{t-1}+\varepsilon_t+\theta\varepsilon_{t-1}$, is the classical random-walk alternative: it is estimated per stock by maximum likelihood on the three most recent training years, and its parameters are then held fixed while the Kalman filter produces one-step forecasts $\hat r_{t+1|t}$ through the test year. A negative $\phi$ captures stock-specific reversal; the forecast is mapped monotonically to $(0,1)$ to compute AUC.
+
+\textbf{Random forest.} A classification tree splits the feature space recursively, choosing at each node the feature and threshold that most reduce Gini impurity $G=1-\sum_k p_k^2$. A random forest~[11] averages $B$ trees, each grown on a bootstrap sample with a random subset of features considered at every split. This decorrelates the trees and lowers variance, which matters here because individual trees fit noise easily. We grow 300 trees on bootstrap samples of 60,000 rows, and tune the maximum depth, minimum leaf size and feature fraction.
+
+\textbf{Gradient boosting (LightGBM).} Boosting builds an additive model $F_M(\mathbf{x})=\sum_{m=1}^{M}\eta f_m(\mathbf{x})$, where each small tree $f_m$ is fitted to the gradient of the log-loss at the current model, i.e., to the residuals $y-\sigma(F_{m-1})$, and $\eta$ is the learning rate. LightGBM~[10] grows trees leaf-wise using histogram-binned features and uses a second-order approximation, so the leaf value is $w^\star=-\sum g_i/(\sum h_i+\lambda)$ with gradients $g$, Hessians $h$ and L2 penalty $\lambda$. These properties suit our data: binning makes it fast on a million rows, piecewise-constant trees are invariant to monotone transforms and robust to heavy tails, interactions (e.g., reversal that is stronger for volatile stocks) are learned automatically, and missing values are routed natively. We tune the learning rate, number of leaves, minimum leaf size, feature and bagging fractions, and $\lambda$; the number of rounds comes from early stopping on the inner folds.
+
+\textbf{LSTM.} The recurrent model reads, for each stock-day, the sequence of the last 20 standardised feature vectors $\mathbf{x}_{t-19},\dots,\mathbf{x}_t$. An LSTM cell~[12] keeps a memory $c_t=f_t\odot c_{t-1}+i_t\odot\tilde c_t$ controlled by forget, input and output gates $f_t,i_t,o_t=\sigma(W\mathbf{x}_t+Uh_{t-1}+b)$, with hidden state $h_t=o_t\odot\tanh(c_t)$; the gates let it learn which past days matter. The final hidden state (64 units) passes through dropout (0.2) and a two-layer head to a logit. We train with Adam (learning rate $10^{-3}$, weight decay $10^{-5}$, batch 1024, gradient clipping at 1) on up to 600,000 sampled training sequences for at most five epochs, and keep the epoch with the best AUC on the chronologically last 10\% of the training window.
+
+\textbf{Purged walk-forward validation and Bayesian tuning.} Following~[7], our cross-validation groups observations by trading day so that all stocks of a day fall in the same fold. Each outer fold tests one calendar year (2019--2025) and trains on all earlier days, minus a purge of $h=1$ day (the label horizon) and an embargo of 10 trading days that removes serially dependent features near the boundary (Figure~\ref{fig:shap}, left). Hyper-parameters are chosen once, before any test year, by Optuna's Tree-structured Parzen Estimator~[13,28], which models the densities of good and bad configurations, $\ell(\theta)$ and $g(\theta)$, and proposes the $\theta$ that maximises $\ell(\theta)/g(\theta)$. The objective is the mean AUC on two inner chronological folds (train 2016$\rightarrow$validate 2017, train 2016--17$\rightarrow$validate 2018), purged in the same way; we ran 30 trials for LightGBM and 12 each for logistic regression and the random forest. Feature attributions use TreeSHAP~[14], which splits each prediction exactly into additive Shapley contributions $\phi_j$ of the features.
+
+\textbf{Trading rule.} Each day we rank stocks by predicted probability, buy the top decile and sell short the bottom decile with equal weights (dollar-neutral), and hold for one day. Daily turnover is $\tau_t=\sum_i|w_{i,t}-w_{i,t-1}|$ and the net return is the gross return minus $c\,\tau_t$ with $c=5$~bp, a conservative estimate of commissions plus half-spread for large caps. We report the annualised Sharpe ratio $\text{SR}=\sqrt{252}\,\bar R/s_R$ with the $t$-statistic of Lo~[15], and the break-even cost $\bar R^{\text{gross}}/\bar\tau$ at which the strategy's profit is zero.
+
+%=====================================================================
+\section{Experimental Setup}
+We use the entire panel: no stocks or days are excluded beyond the data-quality filters in Section~4. The years 2016--2018 are used only for training and tuning, and 2019--2025 provide seven out-of-sample test years. For test year $Y$ the training set is every day before the first trading day of $Y$ minus the last 11 trading days, so it grows from 372,207 observations (fold 2019) to 1,130,249 (fold 2025), and each test year has about 126,000 observations. All models are refit from scratch in every fold with the hyper-parameters chosen in the inner search; preprocessing statistics (winsorisation quantiles, means and standard deviations) are always estimated on the training fold. The fold boundaries and sizes are printed in cell~2a of \texttt{notebooks/main.ipynb}, and the inner tuning folds in cell~2b.
+
+The hyper-parameter search uses a random sample of 250,000 training rows and 120,000 validation rows per inner fold to keep each trial short. The search spaces are: $C\in[10^{-4},10]$ (log scale); random-forest depth $3$--$14$, minimum leaf $50$--$2000$, feature fraction $0.1$--$0.6$; LightGBM learning rate $0.005$--$0.1$, leaves $4$--$128$, minimum leaf $50$--$5000$, feature and bagging fraction $0.3$--$1$, $\lambda\in[10^{-3},100]$. The search is repeated separately for the two targets (the random forest reuses the \texttt{dir} search). The selected values are listed in Appendix~A (Table~\ref{tab:hp}).
+
+For classification we report the pooled out-of-sample AUC, the accuracy at threshold 0.5, and the mean daily rank IC of the predicted probability with its $t$-statistic. AUC and accuracy measure the classification task defined in the proposal, while rank IC measures what a portfolio exploits: whether stocks are ordered correctly within a day, independent of the market's overall move. The majority-class accuracy is the benchmark for accuracy. We also run three control experiments with LightGBM: a shuffled 5-fold split on 600,000 random rows (the leaky protocol), the proposal's naive chronological 80/20 split for logistic regression, and a feature-group ablation that adds returns, technical indicators, risk and liquidity, and market context one block at a time.
+
+The backtest uses the out-of-sample predictions for 2019--2025 (1,760 trading days). Besides each model, we evaluate a rank-average ensemble of ARIMA, random forest, LightGBM and LSTM, the same ensemble smoothed by a five-day exponential moving average of each stock's score, a model-free one-day reversal rule that ranks stocks by $-r_t$~[3], and the equal-weight universe and SPY as benchmarks. Code, seeds (42) and commands are in the repository (Appendix~B); the pipeline runs in about 1.5 hours on two CPU cores.
+
+%=====================================================================
+\section{Results}\label{sec:results}
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2.6pt}
+\caption{Out-of-sample classification results, 2019--2025 (883,291 stock-days). IC = mean daily rank IC.}
+\label{tab:main}
+\resizebox{\columnwidth}{!}{\input{tab_main.tex}}
+\end{table}
+
+\textbf{Raw direction is not predictable.} Table~\ref{tab:main} answers the first research question. On the raw-direction target every model has an AUC between 0.501 and 0.512 and an accuracy below the 52.1\% obtained by always predicting ``up''. The tuned LightGBM is no better than the linear baselines, and its log-loss (0.704) is worse than that of a constant forecast (0.692). The LSTM has the highest AUC (0.512), but its log-loss (0.748) is the worst of all models, and its rank IC shows that its edge comes from ordering stocks within a day rather than from predicting the market. SHAP attributions (Figure~\ref{fig:shap}, middle) explain the failure of LightGBM: the raw-direction model relies mostly on the four market-context features, i.e., it tries to time the market. With only about 250 independent market days per year, those patterns do not carry over from one year to the next, and its AUC falls below 0.5 in 2020 and 2023 (Appendix~C). The proposal's preliminary 80/20 logistic baseline reaches an AUC of 0.510 on its single test window (2024--2025), within the range of year-to-year variation.
+
+\textbf{Market-relative direction is weakly but reliably predictable.} On the cross-sectional target all five models beat chance, and the ranking matches the hypothesis that motivated the project: the random forest (AUC 0.512, IC 2.26\%, $t=5.1$) and LightGBM (0.511, 2.26\%, $t=4.8$) lead, followed by the LSTM (0.510, 1.97\%, $t=4.0$), while logistic regression (0.507, 1.58\%) and ARIMA (0.507, 1.51\%) trail. The tree ensembles are about 40\% better than logistic regression in IC terms, and their IC is positive in every one of the seven test years (Figure~\ref{fig:shap}, right; Appendix~C). The absolute effect is small: accuracy is 50.9\% against a 50.1\% base rate. That is typical for daily equity data, where a rank IC of 2\% across 500 stocks is considered a meaningful signal. The SHAP ranking of the market-relative model is economically coherent: market-relative return (reversal), 12--1 momentum and today's return dominate, followed by market breadth, distance to the 52-week low, short-horizon momentum and beta.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig3_cv_shap_ic.pdf}
+\caption{Left: purged walk-forward folds. Middle: share of mean $|$SHAP$|$ by feature for the LightGBM trained for 2025, for both targets. Right: mean daily rank IC of each model by test year (market-relative target).}
+\label{fig:shap}
+\end{figure*}
+
+\textbf{Leakage and feature ablation.} Table~\ref{tab:abl} quantifies why purging matters. With a shuffled 5-fold split, LightGBM appears to reach an AUC of 0.630 on the raw-direction target, against 0.501 under purged walk-forward. The model has not discovered any predictability. Days appear in both training and test folds, so the market-context features identify the day and the model learns that day's market move from the training rows. The inflation is smaller for the market-relative target (0.527 vs. 0.511), where the common move has been removed by construction. In the feature ablation on the market-relative target, returns and momentum alone already give an AUC of 0.509 and an IC of 1.80\%; technical indicators and risk/liquidity features add a little (IC 1.90\%), and market context adds the most (IC 2.22\%), because it tells the model when reversal is strong. On the raw-direction target, adding market context raises the IC but slightly lowers the AUC, consistent with overfitting to market timing.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Control experiments with LightGBM (rows 1--2: alternative validation protocols; rows 3--6: purged walk-forward, cumulative feature groups).}
+\label{tab:abl}
+\resizebox{\columnwidth}{!}{\input{tab_ablation.tex}}
+\end{table}
+
+\textbf{Economic value.} Table~\ref{tab:bt} and Figure~\ref{fig:bt} answer the second research question. Before costs, decile long--short portfolios formed on market-relative forecasts earn Sharpe ratios between 0.34 (logistic regression) and 1.25 (ARIMA), and the rank-average ensemble reaches 1.13 ($t=3.0$), well above the model-free reversal rule (0.60). ARIMA's high gross Sharpe ratio despite its low AUC shows that the consistency of a small signal matters more than its average size. The strategies, however, trade 2.2--2.9 units of capital per day against a gross exposure of 2, and the break-even cost is only 1.4--3.4~bp per unit traded. At 5~bp every single model has a negative net Sharpe ratio. Smoothing the ensemble signal with a five-day moving average cuts turnover from 2.85 to 1.27 and raises the break-even cost to 7.5~bp; it is the only strategy with a positive net Sharpe ratio (0.35, 7.9\% per year), but its $t$-statistic is 0.9, it loses money in four of the seven years (most in 2021 and 2023), and the variant was designed after we saw that turnover was the bottleneck, so it carries a data-snooping risk~[16]. Its long-only version earns a net Sharpe ratio of 0.83 against 0.74 for the equal-weight universe, an annual excess of 7.2\% with $t=1.5$, while all single-model long-only portfolios trail the benchmark after costs.
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\caption{Backtest of market-relative forecasts, 2019--2025. SR = annualised Sharpe ratio; Ret = annualised mean net return; Turn.\ = mean daily one-way turnover; BE = break-even cost per unit of turnover; Ex.\ ret = annualised net return in excess of the equal-weight universe. Costs: 5 bp per unit of turnover. Benchmarks show the Sharpe ratio and (annual return).}
+\label{tab:bt}
+\input{tab_bt_xs.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig4_backtest_xs.pdf}
+\caption{Left: growth of \$1 in the net-of-cost decile long--short strategies (market-relative target, log scale). Right: net Sharpe ratio by year.}
+\label{fig:bt}
+\end{figure*}
+
+Could we have done better? Larger models, longer LSTM sequences and more tuning trials might add a few thousandths of AUC, but LightGBM's inner-fold AUC (0.514) is already close to its out-of-sample value (0.511). We did not use intraday, news or fundamental data because the proposal restricted the study to weak-form (price and volume) information. Optimising the portfolio for turnover is the most promising way to turn the gross signal into net profit (Section~9).
+
+%=====================================================================
+\section{Analysis and Discussion}
+\textbf{Why the selected models and features fit this dataset.} The usable information in daily prices is a small cross-sectional reversal with a weak momentum component, and its strength depends on volatility, liquidity and the market state. Tree ensembles suit this structure: they rank stocks using thresholds instead of linear slopes, so a handful of extreme returns cannot dominate the fit, and they can learn interactions, such as a reversal whose strength depends on a stock's volatility or on the market state, without manual feature crosses. Logistic regression, by contrast, chose the strongest penalty in its search range for the market-relative target ($C\approx10^{-4}$), a sign that the many collinear, noisy features make a linear fit unstable. ARIMA captures each stock's own autocorrelation and is a surprisingly strong ranker (gross long--short Sharpe ratio 1.25), which shows that most of the exploitable information is the classical reversal effect~[3] and not a new non-linear pattern. The LSTM, given 20 days of 39 features, came close to the trees but did not beat them on the market-relative target (IC 1.97\% vs.\ 2.26\%), and its probabilities were the worst calibrated on the raw target; with a signal this weak, its extra flexibility mostly adds variance.
+
+\textbf{Why the task formulation mattered most.} The single biggest improvement came from changing the target, not the model. Predicting the raw direction combines two problems, market timing and stock selection, and the first dominates the label because most stocks move with the market on any day. Market timing has about 250 independent observations per year, so even a well-regularised model overfits it, as the SHAP shift in Figure~\ref{fig:shap} shows. The market-relative label removes this common factor and leaves about 500 conditionally less dependent observations per day. The approach should therefore carry over to datasets with the same structure (many assets exposed to a common factor, a large cross-section, short-horizon labels), such as other equity universes (Russell~1000, STOXX~600, CSI~300), sector ETFs or crypto-asset panels: predict relative performance, validate with purged folds and report results net of costs. For a single series, such as one index or exchange rate, no cross-section is available, and we would expect results like our raw-direction column.
+
+\textbf{Comparison with prior work.} Our gross returns (about 0.09\% per day for the ensemble) are roughly five times smaller than the 0.45\% per day that Krauss et~al.~[4] and Fischer and Krauss~[5] reported for their full 1992--2015 samples, but they agree with their finding that the profitability of these daily strategies declined after 2001 and was largely gone after 2010. With modern, largely electronic execution, the reversal premium that remains is roughly the size of the cost of trading on it. Our ranking of model families (trees $\geq$ LSTM $>$ linear) matches Gu et~al.~[6], and our net-of-cost results match Avramov et~al.~[8]: in the large, liquid S\&P~500 universe, ML predictability does not survive realistic frictions. Studies and notebooks that report high directional accuracy or tight price-level fits often rely on single hold-out periods, survivor-only universes or price-level metrics; our shuffled-split control shows how easily optimistic numbers arise.
+
+\textbf{What worked, challenges and lessons.} What worked well: the point-in-time data, the purged protocol, TreeSHAP for diagnosis, and treating the trading rule as part of the evaluation. Challenges: the original plan to download data directly with \texttt{yfinance} was blocked in our compute environment and would also have introduced survivorship bias; a datetime-unit bug in our first LSTM validation split silently disabled training and was found only because its validation AUC did not change across epochs; and two CPU cores forced subsampling for the random forest and LSTM. The main lessons: in financial ML, validation design and target definition matter more than the algorithm, and statistical significance is not economic significance.
+
+\textbf{Future improvements.} (i) Cost-aware portfolios that trade only when the expected gain exceeds the cost or penalise turnover directly; (ii) learning-to-rank losses that target the cross-sectional order; (iii) richer, beyond-weak-form inputs such as order flow, earnings and news; (iv) regime-aware training, e.g., recency weighting; (v) multiple-testing corrections such as the deflated Sharpe ratio~[16].
+
+%=====================================================================
+\section{Conclusion}
+Over seven out-of-sample years and more than 880,000 stock-days, no model, from ARIMA to LSTM, predicted whether an S\&P~500 stock would rise the next day better than always guessing ``up''. Once the common market move is removed, tree ensembles and, to a lesser extent, the LSTM and the linear baselines rank stocks with a small, persistent and statistically significant edge, driven mainly by short-term reversal and medium-term momentum. That edge does not pay for the cost of trading it: every single-model strategy loses money net of a 5~bp transaction cost, and the one smoothed ensemble that stays positive is not statistically significant. The evidence therefore supports the weak-form EMH in its cost-adjusted sense~[29], while the stricter random-walk model of individual prices is rejected.
+
+For practitioners we recommend LightGBM on market-relative labels with yearly purged retraining: it ties the random forest for the best AUC and IC, trains in seconds on a million rows, handles missing data natively and is easy to explain with TreeSHAP. For trading, the rank-average ensemble with a smoothed signal is the more robust choice, because it has the lowest turnover and the highest break-even cost. The simplest diagnostic we would insist on is the comparison between shuffled and purged validation: if the two diverge, the reported accuracy is leakage.
+
+With more data, we would add intraday prices (to model execution costs), a longer history and fundamental or text features. A firm running this at scale should invest in execution and cost modelling before model complexity, because the bottleneck we found is turnover, not accuracy: LightGBM inside a turnover-constrained optimiser, retrained yearly with purged folds.
+
+%=====================================================================
+\section*{References}
+{\small
+\begin{enumerate}[label={[\arabic*]},leftmargin=*,itemsep=0pt,parsep=0pt]
+\item E.~F. Fama. Efficient capital markets: A review of theory and empirical work. \emph{The Journal of Finance}, 25(2):383--417, 1970.
+\item A.~W. Lo and A.~C. MacKinlay. Stock market prices do not follow random walks: Evidence from a simple specification test. \emph{Review of Financial Studies}, 1(1):41--66, 1988.
+\item N.~Jegadeesh. Evidence of predictable behavior of security returns. \emph{The Journal of Finance}, 45(3):881--898, 1990.
+\item C.~Krauss, X.~A. Do, and N.~Huck. Deep neural networks, gradient-boosted trees, random forests: Statistical arbitrage on the S\&P 500. \emph{European Journal of Operational Research}, 259(2):689--702, 2017.
+\item T.~Fischer and C.~Krauss. Deep learning with long short-term memory networks for financial market predictions. \emph{European Journal of Operational Research}, 270(2):654--669, 2018.
+\item S.~Gu, B.~Kelly, and D.~Xiu. Empirical asset pricing via machine learning. \emph{Review of Financial Studies}, 33(5):2223--2273, 2020.
+\item M.~L\'opez de Prado. \emph{Advances in Financial Machine Learning}. John Wiley \& Sons, 2018.
+\item D.~Avramov, S.~Cheng, and L.~Metzker. Machine learning vs. economic restrictions: Evidence from stock return predictability. \emph{Management Science}, 69(5):2587--2619, 2023.
+\item J.~Patel, S.~Shah, P.~Thakkar, and K.~Kotecha. Predicting stock and stock price index movement using trend deterministic data preparation and machine learning techniques. \emph{Expert Systems with Applications}, 42(1):259--268, 2015.
+\item G.~Ke, Q.~Meng, T.~Finley, T.~Wang, W.~Chen, W.~Ma, Q.~Ye, and T.-Y. Liu. LightGBM: A highly efficient gradient boosting decision tree. In \emph{Advances in Neural Information Processing Systems 30}, 2017.
+\item L.~Breiman. Random forests. \emph{Machine Learning}, 45(1):5--32, 2001.
+\item S.~Hochreiter and J.~Schmidhuber. Long short-term memory. \emph{Neural Computation}, 9(8):1735--1780, 1997.
+\item T.~Akiba, S.~Sano, T.~Yanase, T.~Ohta, and M.~Koyama. Optuna: A next-generation hyperparameter optimization framework. In \emph{Proc. 25th ACM SIGKDD}, 2019.
+\item S.~M. Lundberg, G.~Erion, H.~Chen, et~al. From local explanations to global understanding with explainable AI for trees. \emph{Nature Machine Intelligence}, 2(1):56--67, 2020.
+\item A.~W. Lo. The statistics of Sharpe ratios. \emph{Financial Analysts Journal}, 58(4):36--52, 2002.
+\item D.~H. Bailey, J.~M. Borwein, M.~L\'opez de Prado, and Q.~J. Zhu. Pseudo-mathematics and financial charlatanism: The effects of backtest overfitting on out-of-sample performance. \emph{Notices of the AMS}, 61(5):458--471, 2014.
+\item N.~Jegadeesh and S.~Titman. Returns to buying winners and selling losers: Implications for stock market efficiency. \emph{The Journal of Finance}, 48(1):65--91, 1993.
+\item J.~W. Wilder. \emph{New Concepts in Technical Trading Systems}. Trend Research, 1978.
+\item G.~E.~P. Box and G.~M. Jenkins. \emph{Time Series Analysis: Forecasting and Control}. Holden-Day, 1970.
+\item D.~A. Dickey and W.~A. Fuller. Distribution of the estimators for autoregressive time series with a unit root. \emph{Journal of the American Statistical Association}, 74(366):427--431, 1979.
+\item J.~R.~M. Hosking. Fractional differencing. \emph{Biometrika}, 68(1):165--176, 1981.
+\item Johnbrick123. S\&P 500 + ETF historical dataset (point-in-time membership and daily OHLCV), GitHub repository and release asset \texttt{prices.parquet}. \url{https://github.com/Johnbrick123/sp500-data}, accessed Dec.~5, 2026.
+\item Yahoo Finance historical price data, accessed through the \texttt{yfinance} Python package. \url{https://finance.yahoo.com}.
+\item F.~Sayah. Stock market analysis + prediction using LSTM. Kaggle notebook. \url{https://www.kaggle.com/code/faressayah/stock-market-analysis-prediction-using-lstm}.
+\item Pankul. LSTM -- stock price movement prediction. Kaggle notebook. \url{https://www.kaggle.com/code/pankul/lstm-stock-price-movement-prediction}.
+\item D.~Mulya. TimeSeries\,|\,ARIMA\,|\,LSTM. Kaggle notebook. \url{https://www.kaggle.com/code/dimasmulya/timeseries-arima-lstm}.
+\item C.~Nugent. S\&P 500 stock data. Kaggle dataset. \url{https://www.kaggle.com/datasets/camnugent/sandp500}.
+\item J.~Bergstra, R.~Bardenet, Y.~Bengio, and B.~K\'egl. Algorithms for hyper-parameter optimization. In \emph{Advances in Neural Information Processing Systems 24}, 2011.
+\item M.~C. Jensen. Some anomalous evidence regarding market efficiency. \emph{Journal of Financial Economics}, 6(2--3):95--101, 1978.
+\item M.~Parkinson. The extreme value method for estimating the variance of the rate of return. \emph{Journal of Business}, 53(1):61--65, 1980.
+\item Y.~Amihud. Illiquidity and stock returns: Cross-section and time-series effects. \emph{Journal of Financial Markets}, 5(1):31--56, 2002.
+\end{enumerate}
+}
+
+%=====================================================================
+\onecolumn
+\appendix
+\section*{Appendix A: Features and Hyper-parameters}
+\small
+\textbf{The 39 features} (all computed per stock from data up to the close of day $t$). \emph{Returns/momentum (11):} $r_t,\dots,r_{t-4}$; mom$_{5,10,21,63}$; 12--1 momentum; market-relative return $r_t-\bar r_t$. \emph{Technical (13):} RSI(14); MACD, signal and histogram divided by price; Bollinger \%B and band width (20, 2$\sigma$); distance to the 50-day mean; distance to the 52-week high and low; fractionally differenced log price ($d=0.4$); overnight gap; intraday return; log high--low range. \emph{Risk/liquidity (11):} volatility over 5, 21 and 63 days; vol$_5$/vol$_{63}$; Parkinson volatility (21); ATR(14)/price; 63-day skewness; 63-day beta to the equal-weight market; 21-day log-volume $z$-score; log 21-day dollar volume; Amihud illiquidity (21). \emph{Market context (4):} equal-weight market return, its 21-day volatility and 21-day momentum, breadth.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Hyper-parameters selected by TPE search on the inner folds (value in parentheses: mean inner-fold AUC). LSTM: 1 layer, 64 hidden units, sequence length 20, dropout 0.2, Adam $10^{-3}$, batch 1024, $\le$5 epochs with early stopping; not tuned by TPE.}
+\label{tab:hp}
+\input{tab_hp.tex}
+\end{table}
+
+\section*{Appendix B: Code Repository, Installation and Setup}
+Public repository: \repo. The repository contains \texttt{src/} (pipeline scripts), \texttt{notebooks/main.ipynb} (experimental setup in cells 2a--2c and every result table), \texttt{results/} (out-of-sample predictions, metrics and backtests as JSON/Parquet) and \texttt{report/} (this \LaTeX\ source).
+\begin{verbatim}
+git clone https://github.com/zhenghanjing/emh-ml-sp500 && cd emh-ml-sp500
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+mkdir -p data/raw
+curl -L -o data/raw/prices.parquet \
+  https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet
+curl -L -o data/raw/membership_intervals.parquet \
+  https://github.com/Johnbrick123/sp500-data/releases/download/data/membership_intervals.parquet
+cd src
+python build_dataset.py && python eda.py && python models.py tune
+bash run_all.sh        # raw-direction target: all models, ablation, backtest
+bash run_xs.sh         # market-relative target: tuning, models, ablation, backtest
+python report_figs.py && python gen_tables.py
+\end{verbatim}
+
+\section*{Appendix C: Additional Results}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Out-of-sample AUC by test year for both targets, and mean daily rank IC (\%) for the market-relative target.}
+\input{tab_peryear.tex}
+\end{table}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Backtest of the raw-direction (\texttt{dir}) forecasts, same conventions as Table~\ref{tab:bt}.}
+\input{tab_bt_dir.tex}
+\end{table}
+\begin{center}
+\includegraphics[width=0.85\textwidth]{../figures/fig4_backtest.pdf}\\
+\small Figure 5: Net-of-cost decile long--short strategies built from the raw-direction forecasts.
+\end{center}
+
+\section*{Statement of Contributions}
+\textbf{[TO BE COMPLETED BY THE AUTHORS --- replace this paragraph with each member's actual contributions.]} Both authors wrote the project proposal together. Zhenghan Jing: \ldots \quad Yuzhou Pan: \ldots
+
+\section*{AI Prompts Used}
+The following prompts were given to AI tools during this project, verbatim.
+
+\textbf{Proposal stage} (brainstorming and copy-editing review, as disclosed in the proposal): \textbf{[Authors: paste the prompts used at the proposal stage here.]}
+
+\textbf{Implementation, experiments and report} (Claude, Anthropic; the uploaded proposal and assignment PDFs were attached to the prompt):
+\begin{quote}
+{\zh 你能不能根据requirement文件中的要求，以proposal文件中的内容帮我完成这个项目}\\
+(English translation: ``Can you help me complete this project according to the requirements in the requirement file, based on the content of the proposal file?'')
+\end{quote}
+In response to this single prompt, the AI agent planned and wrote the data pipeline, models, backtests and figures, ran all experiments, debugged its own code (e.g., the LSTM validation-split bug described in Section~9) and drafted this report.
+
+\section*{AI Usage Statement}
+\textbf{Tools:} Claude (Anthropic), used as an autonomous coding and writing agent with a Python/\LaTeX\ execution environment; at the proposal stage, AI models were used for brainstorming and copy-editing review. \textbf{Purpose and influenced portions:} the AI wrote the code in \texttt{src/} and \texttt{notebooks/}, executed the experiments that produced every number, table and figure, searched for related literature and Kaggle notebooks, and drafted all sections of this report. The research questions, data scope and modelling plan come from the authors' proposal. The authors are responsible for reviewing, verifying and editing all content before submission.
+\end{document}

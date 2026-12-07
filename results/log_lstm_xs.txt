@@ -1,0 +1,43 @@
+   epoch 0 val auc 0.4934
+   epoch 1 val auc 0.4969
+   epoch 2 val auc 0.5030
+   epoch 3 val auc 0.4971
+   epoch 4 val auc 0.5038
+lstm 2019 {'auc': 0.5167, 'acc': 0.512, 'logloss': 0.6958, 'rank_ic': 0.031, 'ic_t': 3.0434, 'n_train': 372207, 'n_test': 126515, 'secs': 50.2735}
+   epoch 0 val auc 0.5188
+   epoch 1 val auc 0.5221
+   epoch 2 val auc 0.5218
+   epoch 3 val auc 0.5185
+   epoch 4 val auc 0.5106
+lstm 2020 {'auc': 0.5124, 'acc': 0.5111, 'logloss': 0.6952, 'rank_ic': 0.0287, 'ic_t': 1.8012, 'n_train': 498752, 'n_test': 127286, 'secs': 57.0313}
+   epoch 0 val auc 0.5097
+   epoch 1 val auc 0.5187
+   epoch 2 val auc 0.5198
+   epoch 3 val auc 0.5281
+   epoch 4 val auc 0.5311
+lstm 2021 {'auc': 0.5076, 'acc': 0.5066, 'logloss': 0.6981, 'rank_ic': 0.0147, 'ic_t': 1.0609, 'n_train': 626001, 'n_test': 126765, 'secs': 71.6409}
+   epoch 0 val auc 0.5002
+   epoch 1 val auc 0.5019
+   epoch 2 val auc 0.5011
+   epoch 3 val auc 0.4970
+   epoch 4 val auc 0.4941
+lstm 2022 {'auc': 0.5098, 'acc': 0.506, 'logloss': 0.6951, 'rank_ic': 0.0181, 'ic_t': 1.1822, 'n_train': 752766, 'n_test': 126031, 'secs': 75.8401}
+   epoch 0 val auc 0.5172
+   epoch 1 val auc 0.5196
+   epoch 2 val auc 0.5178
+   epoch 3 val auc 0.5152
+   epoch 4 val auc 0.5135
+lstm 2023 {'auc': 0.5044, 'acc': 0.5028, 'logloss': 0.6942, 'rank_ic': 0.0057, 'ic_t': 0.4603, 'n_train': 878817, 'n_test': 125231, 'secs': 73.436}
+   epoch 0 val auc 0.5031
+   epoch 1 val auc 0.5063
+   epoch 2 val auc 0.5063
+   epoch 3 val auc 0.5061
+   epoch 4 val auc 0.5040
+lstm 2024 {'auc': 0.5168, 'acc': 0.5111, 'logloss': 0.6931, 'rank_ic': 0.0287, 'ic_t': 2.8702, 'n_train': 1004056, 'n_test': 126197, 'secs': 76.603}
+   epoch 0 val auc 0.5207
+   epoch 1 val auc 0.5184
+   epoch 2 val auc 0.5189
+   epoch 3 val auc 0.5132
+   epoch 4 val auc 0.5137
+lstm 2025 {'auc': 0.5047, 'acc': 0.5052, 'logloss': 0.6936, 'rank_ic': 0.0105, 'ic_t': 0.9253, 'n_train': 1130249, 'n_test': 125266, 'secs': 78.8942}
+lstm OVERALL {'auc': 0.5103594560900446, 'acc': 0.5078507536021538, 'logloss': 0.6950116157531738, 'rank_ic': 0.019658632865924983, 'ic_t': 4.028517622824512, 'majority_acc': 0.5005304027777935}

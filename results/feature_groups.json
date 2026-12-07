@@ -1,0 +1,49 @@
+{
+ "returns": [
+  "r_lag0",
+  "r_lag1",
+  "r_lag2",
+  "r_lag3",
+  "r_lag4",
+  "mom5",
+  "mom10",
+  "mom21",
+  "mom63",
+  "mom252_21",
+  "rel_r"
+ ],
+ "technical": [
+  "rsi14",
+  "macd_n",
+  "macd_sig_n",
+  "macd_hist_n",
+  "bb_pctb",
+  "bb_width",
+  "dist_ma50",
+  "dist_52w_high",
+  "dist_52w_low",
+  "ffd_logp",
+  "gap",
+  "intraday",
+  "hl_range"
+ ],
+ "risk_volume": [
+  "vol5",
+  "vol21",
+  "vol63",
+  "vol_ratio",
+  "park_vol21",
+  "atr14_n",
+  "skew63",
+  "beta63",
+  "vol_z21",
+  "log_dvol21",
+  "amihud21"
+ ],
+ "market": [
+  "mkt_r",
+  "mkt_vol21",
+  "mkt_mom21",
+  "breadth"
+ ]
+}

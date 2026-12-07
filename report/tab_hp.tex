@@ -1,0 +1,12 @@
+\begin{tabular}{llp{9.6cm}}
+\toprule
+Target & Model & Selected hyper-parameters (inner-CV AUC)\\
+\midrule
+dir & LR & C=0.0006027 (0.5140)\\
+dir & RF & max\_depth=14, min\_samples\_leaf=556, max\_features=0.1123 (0.5142)\\
+dir & LGBM & learning\_rate=0.08157, num\_leaves=8, min\_child\_samples=3805, feature\_fraction=0.6623, bagging\_fraction=0.8254, lambda\_l2=1.776, n\_rounds=179 (0.5208)\\
+xs & LR & C=0.0001022 (0.5039)\\
+xs & RF & same as \texttt{dir}\\
+xs & LGBM & learning\_rate=0.01898, num\_leaves=7, min\_child\_samples=924, feature\_fraction=0.639, bagging\_fraction=0.4771, lambda\_l2=1.191, n\_rounds=413 (0.5139)\\
+\bottomrule
+\end{tabular}

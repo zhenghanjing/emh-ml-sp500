@@ -1,0 +1,8 @@
+logreg 2019 {'auc': 0.5057, 'acc': 0.5034, 'logloss': 0.6932, 'rank_ic': 0.0076, 'ic_t': 0.6912, 'n_train': 372207, 'n_test': 126515, 'secs': 1.131}
+logreg 2020 {'auc': 0.5039, 'acc': 0.5015, 'logloss': 0.6934, 'rank_ic': 0.0119, 'ic_t': 0.7894, 'n_train': 498752, 'n_test': 127286, 'secs': 1.3863}
+logreg 2021 {'auc': 0.505, 'acc': 0.5011, 'logloss': 0.6932, 'rank_ic': 0.0089, 'ic_t': 0.584, 'n_train': 626001, 'n_test': 126765, 'secs': 1.7652}
+logreg 2022 {'auc': 0.5116, 'acc': 0.5085, 'logloss': 0.693, 'rank_ic': 0.0242, 'ic_t': 1.821, 'n_train': 752766, 'n_test': 126031, 'secs': 2.141}
+logreg 2023 {'auc': 0.5028, 'acc': 0.5011, 'logloss': 0.6932, 'rank_ic': 0.0061, 'ic_t': 0.4881, 'n_train': 878817, 'n_test': 125231, 'secs': 2.7706}
+logreg 2024 {'auc': 0.5169, 'acc': 0.5122, 'logloss': 0.6928, 'rank_ic': 0.0352, 'ic_t': 3.738, 'n_train': 1004056, 'n_test': 126197, 'secs': 3.1344}
+logreg 2025 {'auc': 0.5093, 'acc': 0.5058, 'logloss': 0.693, 'rank_ic': 0.0169, 'ic_t': 1.4244, 'n_train': 1130249, 'n_test': 125266, 'secs': 3.4178}
+logreg OVERALL {'auc': 0.507243906677405, 'acc': 0.5047781535190554, 'logloss': 0.6931099891662598, 'rank_ic': 0.0158388481258686, 'ic_t': 3.2790142900047807, 'majority_acc': 0.5005304027777935}

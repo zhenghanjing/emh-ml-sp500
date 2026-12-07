@@ -1,0 +1,19 @@
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{5}{c}{Decile long--short} & \multicolumn{2}{c}{Long-only top decile}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-8}
+Strategy & SR$_{\text{gross}}$ & SR$_{\text{net}}$ & Ret$_{\text{net}}$\,(\%) & Turn. & BE (bp) & SR$_{\text{net}}$ & Ex.\,ret\,(\%)\\
+\midrule
+Logistic reg. (L2) & 0.34 & -0.91 & -20.3 & 2.22 & 1.4 & 0.32 & -6.8\\
+ARIMA(1,0,1) & 1.25 & -1.66 & -20.4 & 2.83 & 2.1 & 0.31 & -8.0\\
+Random forest & 0.90 & -0.87 & -17.4 & 2.80 & 2.5 & 0.36 & -6.3\\
+LightGBM & 0.90 & -0.60 & -14.1 & 2.77 & 3.0 & 0.41 & -3.5\\
+LSTM & 0.81 & -0.40 & -9.1 & 2.20 & 3.4 & 0.46 & -2.3\\
+Ensemble (rank avg.) & 1.13 & -0.60 & -12.5 & 2.85 & 3.3 & 0.42 & -4.4\\
+Ensemble, 5-day EMA & 1.05 & 0.35 & 7.9 & 1.27 & 7.5 & 0.83 & 7.2\\
+1-day reversal rule & 0.60 & -1.15 & -28.5 & 3.44 & 1.7 & 0.03 & -14.7\\
+\midrule
+Equal-weight universe & -- & -- & -- & -- & -- & 0.74 & (15.5)\\
+SPY buy-and-hold & -- & -- & -- & -- & -- & 0.90 & (17.9)\\
+\bottomrule
+\end{tabular}

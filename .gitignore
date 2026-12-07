@@ -1,0 +1,11 @@
+data/
+*.aux
+*.log
+*.out
+report/png/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.idea/
+Final Project*.pdf
+results/*.npy
