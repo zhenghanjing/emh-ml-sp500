@@ -81,7 +81,7 @@ The notebook ``TimeSeries\,|\,ARIMA\,|\,LSTM''~[26] works on the S\&P~500 index 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig1_stationarity.pdf}
+\includegraphics[width=\textwidth]{../figures/fig1_stationarity.pdf}
 \caption{Left: SPY log price (non-stationary) and log return. Middle: ADF statistic and correlation with the log price as the fractional differencing order $d$ grows; the dashed line is the 5\% critical value. Right: autocorrelation of SPY returns and absolute returns with 95\% bands.}
 \label{fig:eda}
 \end{figure*}
@@ -92,7 +92,7 @@ The notebook ``TimeSeries\,|\,ARIMA\,|\,LSTM''~[26] works on the S\&P~500 index 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig2_features.pdf}
+\includegraphics[width=\textwidth]{../figures/fig2_features.pdf}
 \caption{Left: the 12 features with the largest mean daily rank IC with the next-day return (pooled over 2016--2025). Middle and right: next-day mean return (bp) by cross-sectional decile of today's return and of 21-day volatility; bars are 95\% confidence intervals.}
 \label{fig:feat}
 \end{figure*}
@@ -137,7 +137,7 @@ The backtest uses the out-of-sample predictions for 2019--2025 (1,760 trading da
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig3_cv_shap_ic.pdf}
+\includegraphics[width=\textwidth]{../figures/fig3_cv_shap_ic.pdf}
 \caption{Left: purged walk-forward folds. Middle: share of mean $|$SHAP$|$ by feature for the LightGBM trained for 2025, for both targets. Right: mean daily rank IC of each model by test year (market-relative target).}
 \label{fig:shap}
 \end{figure*}
@@ -164,7 +164,7 @@ The backtest uses the out-of-sample predictions for 2019--2025 (1,760 trading da
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig4_backtest_xs.pdf}
+\includegraphics[width=\textwidth]{../figures/fig4_backtest_xs.pdf}
 \caption{Left: growth of \$1 in the net-of-cost decile long--short strategies (market-relative target, log scale). Right: net Sharpe ratio by year.}
 \label{fig:bt}
 \end{figure*}
@@ -273,15 +273,12 @@ python report_figs.py && python gen_tables.py
 \input{tab_bt_dir.tex}
 \end{table}
 \begin{center}
-\includegraphics[width=0.85\textwidth]{fig4_backtest.pdf}\\
+\includegraphics[width=0.85\textwidth]{../figures/fig4_backtest.pdf}\\
 \small Figure 5: Net-of-cost decile long--short strategies built from the raw-direction forecasts.
 \end{center}
 
 \section*{Statement of Contributions}
 Both authors worked together on every part of the project: the proposal, the research questions and data scope, reviewing the code, experiments and results, and revising this report; the key results were reproduced on the authors' own machine. In the recorded presentation, Yuzhou Pan presented the motivation, related work, data, stationarity analysis, features and validation design, and Zhenghan Jing presented the models, classification results, backtests, the live demo, the lessons learned and the conclusion.
-
-\newpage
-\noindent\rule{\textwidth}{0.4pt}
 
 \section*{AI Prompt}
 The authors used AI tools primarily for initial topic brainstorming, literature discovery, and editorial/layout refinement; verbatim prompts were not retained in full. Representative prompts used across these stages are summarised below:
